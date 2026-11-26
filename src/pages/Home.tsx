@@ -62,7 +62,6 @@ function LazyTab({ children }: { children: React.ReactNode }) {
 
 const OP_TABS = [
   { value: "op-hoje", label: "Hoje" },
-  { value: "op-trade", label: "Trade" },
   { value: "op-mapa", label: "Mapa & Scan" },
   { value: "op-rotina", label: "Rotina & Emocional" },
   { value: "op-dados", label: "Dados" },
@@ -71,7 +70,13 @@ const OP_TABS = [
 ];
 
 const TABS = [
-  ...OP_TABS,
+  { value: "op-hoje", label: "Hoje" },
+  { value: "diario", label: "Diário" },
+  { value: "op-mapa", label: "Mapa & Scan" },
+  { value: "op-rotina", label: "Rotina & Emocional" },
+  { value: "op-dados", label: "Dados" },
+  { value: "op-estudo", label: "Estudo" },
+  { value: "op-config", label: "Config" },
   { value: "calendario-trading", label: "Calendário" },
   { value: "contas", label: "Contas" },
   { value: "autoconhecimento", label: "Pessoal" },
@@ -81,7 +86,6 @@ const TABS = [
   { value: "alertas", label: "Alertas" },
   { value: "analises", label: "Análises" },
   { value: "calculadora", label: "Calculadora" },
-  { value: "diario", label: "Diário" },
   { value: "calendario", label: "Cal. Econômico" },
   { value: "insights", label: "Insights" },
   { value: "disciplina", label: "Disciplina" },
@@ -590,9 +594,7 @@ export default function Home() {
           </TabsContent>
 
           <TabsContent value="diario" className="space-y-6">
-            <OperationGate onGoCheckin={() => setActiveTab("validacao")}>
-              <LazyTab><TradeJournalEnhanced /></LazyTab>
-            </OperationGate>
+            <LazyTab><TradeJournalEnhanced /></LazyTab>
           </TabsContent>
 
           <TabsContent value="calendario" className="space-y-6">

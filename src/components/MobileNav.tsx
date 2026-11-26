@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const tabItems = [
   { value: "op-hoje", label: "Hoje", icon: Home },
-  { value: "op-trade", label: "Trade", icon: Crosshair },
+  { value: "diario", label: "Diário", icon: BookOpen },
   { value: "op-mapa", label: "Mapa", icon: Map },
   { value: "op-rotina", label: "Rotina", icon: Heart },
   { value: "op-dados", label: "Dados", icon: BarChart3 },
@@ -25,7 +25,6 @@ const tabItems = [
   { value: "alertas", label: "Alertas", icon: Bell },
   { value: "analises", label: "Análises", icon: BarChart3 },
   { value: "calculadora", label: "Calculadora", icon: Calculator },
-  { value: "diario", label: "Diário", icon: BookOpen },
   { value: "calendario", label: "Cal. Econômico", icon: Globe },
   { value: "insights", label: "Insights", icon: Lightbulb },
   { value: "disciplina", label: "Disciplina", icon: Shield },

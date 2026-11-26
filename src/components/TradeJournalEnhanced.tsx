@@ -34,6 +34,9 @@ import { TradeImageGallery } from "./TradeImageGallery";
 import { useCustomChecklists, ChecklistItem } from "@/hooks/useCustomChecklists";
 import { useDailyGate } from "@/contexts/DailyGateContext";
 import ChecklistEditor from "./ChecklistEditor";
+import { useOp } from "@/hooks/useOp";
+import { brakeNow } from "@/components/smc/SmcToday";
+import SmcTradeCalc, { SmcCalcMeta } from "@/components/smc/SmcTradeCalc";
 import { compressImage } from "@/lib/imageOptimizer";
 import {
   isSectionItem,
@@ -153,6 +156,11 @@ export default function TradeJournalEnhanced() {
   const opChecklist = useCustomChecklists("operational");
   const emChecklist = useCustomChecklists("emotional");
   const dailyGate = useDailyGate();
+  const op = useOp();
+  const smcBrake = brakeNow(op);
+  const [smcMeta, setSmcMeta] = useState<SmcCalcMeta | null>(null);
+  const [bosConfirmed, setBosConfirmed] = useState(false);
+  const [beMoved, setBeMoved] = useState(false);
   const rtChecklist = useCustomChecklists("routine");
   const raChecklist = useCustomChecklists("rational");
   const [editingChecklist, setEditingChecklist] = useState<string | null>(null);
@@ -314,40 +322,36 @@ export default function TradeJournalEnhanced() {
       return;
     }
 
-    // === MODO DISCIPLINA: Operacional exige >=80% + itens críticos marcados ===
+    // === NOVO OPERACIONAL SMC: trava de freios + Regra de Ouro (seções 2 a 5) ===
+    if (!editingId && smcBrake.blocksEntry) {
+      toast.error(smcBrake.message, { duration: 6000 });
+      return;
+    }
+
     const opItemsReal = opChecklist.items.filter((i) => !isSectionItem(i));
+    const blockingItems = opItemsReal.filter((i) => /^smc_[2345]_/.test(i.key));
+    let smcChecklistComplete = true;
     if (opItemsReal.length > 0) {
-      const opMarked = opItemsReal.filter((i) => formData.operational[i.key] === true).length;
-      const opPct = (opMarked / opItemsReal.length) * 100;
-
-      // Itens críticos (apenas se existirem no checklist atual)
-      const missingCritical = CRITICAL_OPERATIONAL_KEYS.filter(
-        (k) => opItemsReal.some((i) => i.key === k) && formData.operational[k] !== true,
-      );
-
-      if (missingCritical.length > 0) {
-        const missingHtf = missingCritical.includes("htfZoneInteraction");
-        const missingExternal = missingCritical.some((k) => k === "chochExterno" || k === "bosExterno");
-        const missingInternal = missingCritical.some((k) => k === "chochInterno" || k === "bosInterno");
-
-        if (missingHtf) {
-          toast.error("🔴 Você está entrando fora de zona HTF/MTF — trade bloqueado.", { duration: 6000 });
+      if (blockingItems.length > 0) {
+        const missingBlocking = blockingItems.filter((i) => formData.operational[i.key] !== true);
+        if (missingBlocking.length > 0) {
+          smcChecklistComplete = false;
+          if (!confirm(`Regra de ouro: faltam ${missingBlocking.length} itens nas seções 2–5 (NÃO ENTRO). Registrar mesmo assim como "checklist incompleto"?`)) {
+            toast.error(`⛔ NÃO ENTRO — faltam ${missingBlocking.length} itens nas seções 2 a 5.`, { duration: 6000 });
+            return;
+          }
         }
-        if (missingExternal) {
-          toast.error("🔴 Sem confirmação estrutural externa válida (CHOCH + BOS) — trade inválido.", { duration: 6000 });
+      } else {
+        const opMarked = opItemsReal.filter((i) => formData.operational[i.key] === true).length;
+        const opPct = (opMarked / opItemsReal.length) * 100;
+        if (opPct < 80) {
+          smcChecklistComplete = false;
+          toast.error(
+            `🔴 Checklist Operacional incompleto (${opMarked}/${opItemsReal.length} = ${Math.round(opPct)}%). Mínimo: 80%.`,
+            { duration: 6000 },
+          );
+          return;
         }
-        if (missingInternal && !missingExternal) {
-          toast.error("🔴 Sem confirmação interna (CHOCH + BOS interno) — entrada antecipada.", { duration: 6000 });
-        }
-        return;
-      }
-
-      if (opPct < 80) {
-        toast.error(
-          `🔴 Checklist Operacional incompleto (${opMarked}/${opItemsReal.length} = ${Math.round(opPct)}%). Mínimo: 80%.`,
-          { duration: 6000 },
-        );
-        return;
       }
     }
 
@@ -463,20 +467,29 @@ export default function TradeJournalEnhanced() {
       toast.success("Trade atualizado!");
     } else {
       addTradeUnified(newTrade);
+      // Sincroniza com o motor SMC (Hoje + Dados + Freios)
+      const resUsd = Number(newTrade.moneyResult || 0);
+      const riskBase = smcMeta?.riskUsd || op.settings.riskCap;
+      op.add("trade", {
+        asset: smcMeta?.asset || (newTrade.asset.includes("XAU") ? "XAUUSD" : "NAS100"),
+        dir: smcMeta?.dir || "compra",
+        ltfLevel: smcMeta?.ltfLevel || 0.75,
+        stopPts: smcMeta?.stopPts || 0,
+        riskUsd: riskBase,
+        reguaOk: smcMeta ? smcMeta.reguaOk : true,
+        checklistComplete: smcChecklistComplete,
+        beMoved,
+        bosConfirmed,
+        processBroken: beMoved && !bosConfirmed,
+        resultUsd: resUsd,
+        resultR: riskBase ? resUsd / riskBase : Number(newTrade.riskReward || 0),
+        notes: newTrade.notes,
+        time: new Date().toISOString(),
+      });
+      if (beMoved && !bosConfirmed) {
+        toast.warning("Processo quebrado: stop movido para BE sem BOS confirmado");
+      }
       toast.success("Trade registrado!");
-
-      // Gate de operação: aciona lockout ao atingir limites diários
-      try {
-        const newWins = todayWins + (newTrade.result === "WIN" ? 1 : 0);
-        const newLosses = todayLosses + (newTrade.result === "LOSS" ? 1 : 0);
-        if (newWins >= 2) {
-          dailyGate.triggerLockout("Meta diária de 2 WINs atingida");
-        } else if (newLosses >= 3) {
-          dailyGate.triggerLockout("Limite de 3 LOSSes atingido");
-        } else {
-          dailyGate.markTrading();
-        }
-      } catch { /* contexto pode não estar disponível em testes */ }
     }
 
 
@@ -883,16 +896,16 @@ export default function TradeJournalEnhanced() {
         </div>
       )}
       <Dialog open={isOpen} onOpenChange={(open) => {
-        if (open && isDayBlocked && !editingId) {
-          toast.error("Trades bloqueados para hoje nesta conta!");
+        if (open && (isDayBlocked || smcBrake.blocksEntry) && !editingId) {
+          toast.error(smcBrake.blocksEntry ? smcBrake.message : "Trades bloqueados para hoje nesta conta!");
           return;
         }
         setIsOpen(open);
       }}>
         <DialogTrigger asChild>
-          <Button className="w-full bg-primary hover:bg-primary/90" disabled={isDayBlocked}>
+          <Button className="w-full bg-primary hover:bg-primary/90" disabled={isDayBlocked || smcBrake.blocksEntry}>
             <Plus className="w-4 h-4 mr-2" />
-            {isDayBlocked ? "Trades Bloqueados Hoje" : "Registrar Novo Trade"}
+            {smcBrake.blocksEntry ? smcBrake.message : isDayBlocked ? "Trades Bloqueados Hoje" : "Registrar Novo Trade"}
           </Button>
         </DialogTrigger>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -907,6 +920,25 @@ export default function TradeJournalEnhanced() {
           </DialogHeader>
 
           <div className="space-y-6">
+            <SmcTradeCalc
+              op={op}
+              bosConfirmed={bosConfirmed}
+              beMoved={beMoved}
+              onBosChange={setBosConfirmed}
+              onBeChange={setBeMoved}
+              onApply={(fields, meta) => {
+                setFormData((prev) => ({
+                  ...prev,
+                  asset: fields.asset,
+                  entryPrice: fields.entryPrice,
+                  stopLoss: fields.stopLoss,
+                  takeProfit: fields.takeProfit,
+                }));
+                setSmcMeta(meta);
+                toast.success("Valores da régua aplicados no trade!");
+              }}
+            />
+
             {/* Trade Details */}
             <div className="space-y-4">
               <h3 className="font-bold text-foreground">Detalhes do Trade</h3>

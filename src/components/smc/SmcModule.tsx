@@ -1,6 +1,5 @@
 import { useOp } from "@/hooks/useOp";
 import SmcToday from "./SmcToday";
-import SmcTrade from "./SmcTrade";
 import SmcMap from "./SmcMap";
 import SmcRoutine from "./SmcRoutine";
 import SmcStudy from "./SmcStudy";
@@ -13,7 +12,6 @@ export default function SmcModule({ tab, go }: { tab: string; go: (t: string) =>
   if (op.loading && tab !== "op-estudo") return <TabSkeleton />;
   switch (tab) {
     case "op-hoje": return <SmcToday op={op} go={go} />;
-    case "op-trade": return <SmcTrade op={op} />;
     case "op-mapa": return <SmcMap op={op} />;
     case "op-rotina": return <SmcRoutine op={op} />;
     case "op-estudo": return <SmcStudy />;

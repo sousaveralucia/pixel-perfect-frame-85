@@ -13,56 +13,57 @@ export interface ChecklistItem {
 // not counted in progress/score. See src/lib/executionScore.ts
 const DEFAULTS: Record<string, ChecklistItem[]> = {
   operational: [
-    // 1 — CONTEXTO HTF / MTF
-    { key: "_section_htf", emoji: "🧠", label: "1 — CONTEXTO (HTF / MTF)" },
-    { key: "structureClear", emoji: "📊", label: "Mercado com estrutura clara (HH/HL ou LL/LH)" },
-    { key: "highsLowsIdentified", emoji: "📌", label: "Identifiquei Highs e Lows relevantes" },
-    { key: "htfZoneMarked", emoji: "📦", label: "Existe zona HTF/MTF válida (OB, FVG ou Ineficiência — H1/H2/M30/M15)" },
-    { key: "htfZoneInteraction", emoji: "🎯", label: "Preço tocou/interagiu com essa zona (CRÍTICO)" },
-    { key: "liquidityNearby", emoji: "💧", label: "Existe liquidez próxima" },
-    { key: "liquiditySwept", emoji: "🌊", label: "Liquidez já liquidada antes da reação" },
-    { key: "noProtectedExtreme", emoji: "🛡️", label: "Não estou entrando em topo/fundo protegido" },
+    // 1 — MODO CAÇA (antes do trade)
+    { key: "_section_1", emoji: "🎯", label: "1 — MODO CAÇA (antes do trade)" },
+    { key: "smc_1_0", emoji: "📍", label: "Preço na zona do HTF/MTF" },
+    { key: "smc_1_1", emoji: "📰", label: "Sem notícia forte agora (ou decidi ficar de fora)" },
+    { key: "smc_1_2", emoji: "🧠", label: "Check emocional ok" },
+    { key: "smc_1_3", emoji: "🛡️", label: "Não bati $200 nem levei 2 stops no dia" },
 
-    // 2 — CONFIRMAÇÃO EXTERNA (FOCO PRINCIPAL)
-    { key: "_section_external", emoji: "🔄", label: "2 — CONFIRMAÇÃO EXTERNA (FOCO PRINCIPAL)" },
-    { key: "chochExterno", emoji: "🔁", label: "Houve CHOCH externo (H1/H2/M30/M15) — CRÍTICO" },
-    { key: "bosExterno", emoji: "💥", label: "Houve BOS externo após o CHOCH — CRÍTICO" },
-    { key: "externalSameSequence", emoji: "🔗", label: "CHOCH + BOS no mesmo movimento ou sequência válida" },
-    { key: "noFalseBreak", emoji: "✋", label: "Não é falso rompimento" },
-    { key: "structureChanged", emoji: "🔀", label: "A estrutura realmente mudou (não é ruído)" },
+    // 2 — FLUXO HTF > MTF (TRAVA)
+    { key: "_section_2", emoji: "🧭", label: "2 — FLUXO HTF > MTF (REGRA DE OURO)" },
+    { key: "smc_2_0", emoji: "📊", label: "30m com direção definida" },
+    { key: "smc_2_1", emoji: "📈", label: "15m alinhado" },
+    { key: "smc_2_2", emoji: "🧱", label: "5m zona e estrutura a favor" },
+    { key: "smc_2_3", emoji: "✅", label: "Só a favor do fluxo, origem da fibo intacta" },
 
-    // 3 — TRANSIÇÃO PARA LTF
-    { key: "_section_transition", emoji: "⚡", label: "3 — TRANSIÇÃO PARA LTF" },
-    { key: "movedToLTF", emoji: "🔬", label: "Após confirmação externa, desci para LTF (M5/M1)" },
-    { key: "noAnticipation", emoji: "🙅", label: "NÃO antecipei entrada" },
-    { key: "waitChochInterno", emoji: "⏳", label: "Aguardando confirmação interna" },
+    // 3 — ZONA HTF/MTF (TRAVA)
+    { key: "_section_3", emoji: "📦", label: "3 — ZONA HTF/MTF (REGRA DE OURO)" },
+    { key: "smc_3_0", emoji: "📐", label: "Fibo na perna de impulso correta" },
+    { key: "smc_3_1", emoji: "⚖️", label: "Preço em desconto (compra) / prêmio (venda) além dos 50%" },
+    { key: "smc_3_2", emoji: "🎯", label: "OB coincidindo com 50/62/75/85/100%" },
+    { key: "smc_3_3", emoji: "💧", label: "Liquidez varrida antes ou durante a entrada na zona" },
 
-    // 4 — CONFIRMAÇÃO INTERNA (EDGE)
-    { key: "_section_internal", emoji: "🎯", label: "4 — CONFIRMAÇÃO INTERNA (SEU EDGE)" },
-    { key: "chochInterno", emoji: "🔁", label: "Houve CHOCH interno (M5 ou M1) — CRÍTICO" },
-    { key: "bosInterno", emoji: "💥", label: "Houve BOS interno após o CHOCH — CRÍTICO" },
-    { key: "noFalseBreakInternal", emoji: "✋", label: "Movimento interno não é falso rompimento" },
-    { key: "internalConfirmsExternal", emoji: "🤝", label: "Estrutura interna confirma o movimento externo" },
+    // 4 — GATILHO LTF (TRAVA)
+    { key: "_section_4", emoji: "⚡", label: "4 — GATILHO LTF (REGRA DE OURO)" },
+    { key: "smc_4_0", emoji: "🔁", label: "CHoCH do M1/M2 fechado na zona após CHoCH/BOS do MTF/HTF" },
+    { key: "smc_4_1", emoji: "🧭", label: "5m não está contra" },
+    { key: "smc_4_2", emoji: "📦", label: "OB do LTF (M1, M2 ou M5 no máx.) do lado certo dos 50%" },
+    { key: "smc_4_3", emoji: "📐", label: "Fibo do LTF do começo da perna ao topo do CHoCH" },
+    { key: "smc_4_4", emoji: "🎯", label: "Recuo a 75% ou 85% (62% e 50% não pego)" },
 
-    // 5 — EXECUÇÃO
-    { key: "_section_execution", emoji: "💰", label: "5 — EXECUÇÃO" },
-    { key: "waitedCorrection", emoji: "⏱️", label: "Esperei a correção após o CHOCH interno" },
-    { key: "validZone", emoji: "🎯", label: "Identifiquei zona válida (Order Block ou FVG/Ineficiência)" },
-    { key: "zoneAligned", emoji: "🧭", label: "Zona alinhada com o movimento" },
-    { key: "gannTraced", emoji: "📦", label: "Tracei a Caixa de Gann" },
-    { key: "gannSideAligned", emoji: "⚖️", label: "Entrada no lado correto da Gann (abaixo 50% = Compra / acima 50% = Venda)" },
+    // 5 — EXECUÇÃO (TRAVA)
+    { key: "_section_5", emoji: "💰", label: "5 — EXECUÇÃO (REGRA DE OURO)" },
+    { key: "smc_5_0", emoji: "🎯", label: "Entrada no OB em 75% ou 85%" },
+    { key: "smc_5_1", emoji: "🛑", label: "Stop no começo da perna (folga de spread)" },
+    { key: "smc_5_2", emoji: "📏", label: "Stop em pontos cabe na régua (OB não gigante)" },
+    { key: "smc_5_3", emoji: "✋", label: "Mão padrão fixa" },
+    { key: "smc_5_4", emoji: "🚀", label: "Alvo mínimo 1:3 com espaço livre" },
+    { key: "smc_5_5", emoji: "✅", label: "RR real ≥ 1:3 depois do spread" },
 
-    // 6 — PRECISÃO
-    { key: "_section_precision", emoji: "🎯", label: "6 — PRECISÃO" },
-    { key: "discountedRegion", emoji: "📉", label: "Entrada em região descontada" },
-    { key: "noMidMove", emoji: "🚫", label: "Não estou entrando no meio do movimento" },
-    { key: "alignedAll", emoji: "✅", label: "Entrada alinhada com Estrutura, Liquidez e Execução" },
+    // 6 — GESTÃO
+    { key: "_section_6", emoji: "🛡️", label: "6 — GESTÃO" },
+    { key: "smc_6_0", emoji: "💥", label: "BOS confirmado = stop no breakeven" },
+    { key: "smc_6_1", emoji: "🔒", label: "Não mexo no stop antes do BOS" },
+    { key: "smc_6_2", emoji: "🚫", label: "Sem adicionar posição" },
+    { key: "smc_6_3", emoji: "🏁", label: "Fim em stop, BE ou alvo — sem fechar por medo" },
 
-    // 7 — GESTÃO
-    { key: "_section_management", emoji: "🛑", label: "7 — GESTÃO" },
-    { key: "stopCorrect", emoji: "🛑", label: "Stop Loss correto (com folga)" },
-    { key: "stopProtected", emoji: "🛡️", label: "Protegido contra liquidez" },
-    { key: "rrMin", emoji: "🎯", label: "R:R mínimo = 1:3" },
+    // 7 — PÓS-TRADE
+    { key: "_section_7", emoji: "📝", label: "7 — PÓS-TRADE" },
+    { key: "smc_7_0", emoji: "📸", label: "Print salvo" },
+    { key: "smc_7_1", emoji: "📊", label: "Anotei hora, ativo, stop em pontos, RR e resultado" },
+    { key: "smc_7_2", emoji: "🔍", label: "Revisei qual item faltou" },
+    { key: "smc_7_3", emoji: "🏆", label: "Cumpri o plano" },
   ],
   emotional: [
     { key: "hydration", emoji: "❓", label: "Estou mentalmente preparado para fazer este trade?" },

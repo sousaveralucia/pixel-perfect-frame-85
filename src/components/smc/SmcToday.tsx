@@ -77,7 +77,7 @@ export default function SmcToday({ op, go }: { op: OpApi; go: (t: string) => voi
         <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Button variant={emo ? "outline" : "default"} className="h-12" onClick={() => go("op-rotina")}>{emo ? "✓ Check emocional feito" : "Fazer check emocional"}</Button>
           <Button variant="outline" className="h-12" onClick={() => go("op-mapa")}>Novo scan / Fibo</Button>
-          <Button className="h-12" disabled={brake.blocksEntry} onClick={() => go("op-trade")}>Novo trade</Button>
+          <Button className="h-12" disabled={brake.blocksEntry} onClick={() => go("diario")}>Novo trade (Diário)</Button>
         </CardContent>
       </Card>
     </div>
